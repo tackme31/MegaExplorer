@@ -675,6 +675,23 @@ ColumnLayout {
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: cell.column === 2 ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideMiddle
+
+                    // A ToolTip of its own per hover, not the attached one: that is a
+                    // single shared instance, so moving to the next row kept it open
+                    // without the delay starting again.
+                    Loader {
+                        anchors.fill: parent
+                        active: cell.column === 0 && nameCellHover.hovered && !bandSelector.active
+                                && !root.dragProxy.active
+                        sourceComponent: Item {
+                            ToolTip {
+                                id: nameTip
+                                text: cell.name
+                                delay: 1000
+                                Component.onCompleted: nameTip.open()
+                            }
+                        }
+                    }
                     text: {
                         switch (cell.column) {
                         case 0:
@@ -738,6 +755,12 @@ ColumnLayout {
                         onCancelled: Qt.callLater(viewInput.endRename)
                     }
                 }
+            }
+
+            // The whole name cell, icon and padding included, as in Explorer.
+            HoverHandler {
+                id: nameCellHover
+                enabled: cell.column === 0
             }
 
             // Left-click selection is handled entirely by FileViewInput's

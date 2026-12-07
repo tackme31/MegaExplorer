@@ -389,6 +389,22 @@ GridView {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     text: gridDelegateItem.name
+
+                    // Own ToolTip per hover rather than the attached one; see
+                    // FileTableView.qml's name cell for why.
+                    Loader {
+                        anchors.fill: parent
+                        active: gridDelegateItem.hovered && !bandSelector.active
+                                && !root.dragProxy.active
+                        sourceComponent: Item {
+                            ToolTip {
+                                id: nameTip
+                                text: gridDelegateItem.name
+                                delay: 1000
+                                Component.onCompleted: nameTip.open()
+                            }
+                        }
+                    }
                 }
 
                 // Takes the name label's slot in the tile. Inline Component for the
