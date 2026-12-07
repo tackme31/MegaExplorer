@@ -2,12 +2,15 @@
 
 #include "core/MenuActionResolver.h"
 
-#include <QLocale>
 #include <QVariantMap>
 
 #include <algorithm>
+#include <iterator>
 
-FileListModel::FileListModel(QObject* parent) : QAbstractTableModel(parent) {}
+FileListModel::FileListModel(QObject* parent) : QAbstractTableModel(parent)
+{
+    connect(this, &FileListModel::selectionChanged, this, &FileListModel::selectedSizeTextChanged);
+}
 
 int FileListModel::rowCount(const QModelIndex& parent) const
 {
@@ -58,13 +61,7 @@ QVariant FileListModel::data(const QModelIndex& index, int role) const
             // Folders show a blank size, matching Explorer's convention;
             // SizeRole above stays the raw byte count regardless (the
             // download flow depends on the actual numeric value).
-            return entry.isFolder
-                       ? QString()
-                       // c() not system(): the unit word is locale data, and the UI
-                       // is English-only.
-                       : QLocale::c().formattedDataSize(static_cast<qint64>(entry.sizeBytes),
-                                                        1,
-                                                        QLocale::DataSizeTraditionalFormat);
+            return entry.isFolder ? QString() : formatExplorerSize(entry.sizeBytes);
         case SelectedRole:
             return mSelectedHandles.count(static_cast<quint64>(entry.handle)) > 0;
         default:
@@ -163,6 +160,8 @@ void FileListModel::setEntries(std::vector<FileEntry> entries)
     mBandLastHandle.reset();
 
     pruneSelection();
+    if (!mSelectedHandles.empty())
+        emit selectedSizeTextChanged();
 }
 
 void FileListModel::setViewKind(ViewKind kind)
@@ -297,6 +296,55 @@ SelectionSummary FileListModel::selectionSummary() const
             ++summary.fileCount;
     }
     return summary;
+}
+
+QString FileListModel::selectedSizeText() const
+{
+    if (mSelectedHandles.empty())
+        return QString();
+    std::uint64_t total = 0;
+    for (const FileEntry& entry : mEntries)
+    {
+        if (!mSelectedHandles.count(static_cast<quint64>(entry.handle)))
+            continue;
+        if (entry.isFolder)
+            return QString();
+        total += entry.sizeBytes;
+    }
+    return formatExplorerSize(total);
+}
+
+QString FileListModel::formatExplorerSize(std::uint64_t bytes)
+{
+    if (bytes < 1000)
+        return QStringLiteral("%1 bytes").arg(bytes);
+
+    // Stops at PB so remainder * 100 below cannot overflow 64 bits.
+    static const char* const units[] = {"KB", "MB", "GB", "TB", "PB"};
+    std::size_t unit = 0;
+    std::uint64_t divisor = 1024;
+    while (bytes / divisor >= 1000 && unit + 1 < std::size(units))
+    {
+        divisor *= 1024;
+        ++unit;
+    }
+
+    // Truncated, like Explorer: 1.999 GB reads "1.99 GB", never "2.00 GB".
+    const std::uint64_t whole = bytes / divisor;
+    const std::uint64_t remainder = bytes % divisor;
+    QString number = QString::number(whole);
+    if (whole < 100)
+    {
+        const int decimals = whole < 10 ? 2 : 1;
+        const std::uint64_t scale = decimals == 2 ? 100 : 10;
+        QString fraction = QString::number(remainder * scale / divisor)
+                               .rightJustified(decimals, QLatin1Char('0'));
+        while (fraction.endsWith(QLatin1Char('0')))
+            fraction.chop(1);
+        if (!fraction.isEmpty())
+            number += QLatin1Char('.') + fraction;
+    }
+    return number + QLatin1Char(' ') + QLatin1String(units[unit]);
 }
 
 QStringList FileListModel::availableActions() const

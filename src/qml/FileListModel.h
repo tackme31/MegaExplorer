@@ -31,6 +31,10 @@ class FileListModel : public QAbstractTableModel
     // rowCount() is Q_INVOKABLE on its own, but has no NOTIFY, so a QML
     // binding on it would never re-evaluate. The status bar needs one.
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    // Own NOTIFY rather than selectionChanged: a refresh can change a selected
+    // file's size without touching the selection, and PreviewPane reloads on
+    // every selectionChanged.
+    Q_PROPERTY(QString selectedSizeText READ selectedSizeText NOTIFY selectedSizeTextChanged)
 
 public:
     enum Role
@@ -125,6 +129,13 @@ public:
     // Counts rather than collects -- MenuActionResolver only needs the tallies.
     SelectionSummary selectionSummary() const;
 
+    // Total size of the selected files in Explorer's three-significant-digit form;
+    // empty when nothing is selected or the selection holds a folder.
+    QString selectedSizeText() const;
+
+    // Explorer's status-bar size: 1024-based, three significant digits.
+    static QString formatExplorerSize(std::uint64_t bytes);
+
     // Stable action IDs for the MenuSite::FileSelection site, in display order. The
     // other sites have no model and no change signal, so they go through the
     // MenuActions singleton instead.
@@ -183,6 +194,7 @@ public:
 signals:
     void selectionChanged();
     void countChanged();
+    void selectedSizeTextChanged();
 
 private:
     // Drops selected/anchor handles no longer in mEntries. Handles are globally

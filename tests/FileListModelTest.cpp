@@ -976,3 +976,54 @@ TEST(FileListModelTest, DroppingRowsPrunesSelectionOfRemovedRows)
 
     EXPECT_EQ(selectedHandlesSorted(model), (std::vector<quint64>{2}));
 }
+
+TEST(FileListModelTest, FormatExplorerSizeKeepsThreeSignificantDigits)
+{
+    EXPECT_EQ(FileListModel::formatExplorerSize(0), QStringLiteral("0 bytes"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(999), QStringLiteral("999 bytes"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(1000), QStringLiteral("0.97 KB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(2355), QStringLiteral("2.29 KB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(130ull * 1024 * 1024), QStringLiteral("130 MB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(13'800'000ull), QStringLiteral("13.1 MB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(2'287'000'000ull), QStringLiteral("2.12 GB"));
+    // Trailing zeros are dropped, as in Explorer's Size column.
+    EXPECT_EQ(FileListModel::formatExplorerSize(1024), QStringLiteral("1 KB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(2'359'296ull), QStringLiteral("2.25 MB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(2'411'725ull), QStringLiteral("2.3 MB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(10ull * 1024 * 1024 + 1000), QStringLiteral("10 MB"));
+    // Truncated, never rounded up: just under 2 GB stays "1.99 GB".
+    EXPECT_EQ(FileListModel::formatExplorerSize(2ull * 1024 * 1024 * 1024 - 1),
+              QStringLiteral("1.99 GB"));
+    EXPECT_EQ(FileListModel::formatExplorerSize(1'048'200'000ull), QStringLiteral("999 MB"));
+}
+
+TEST(FileListModelTest, SelectedSizeTextSumsFilesAndHidesForFolders)
+{
+    FileListModel model;
+    model.setEntries({FileEntry{"a", 1, 1024, false, 0, false},
+                      FileEntry{"b", 2, 2048, false, 0, false}, makeFolderEntry("dir", 3)});
+    EXPECT_EQ(model.selectedSizeText(), QString());
+
+    model.selectRow(0, 0);
+    model.selectRow(1, kCtrl);
+    EXPECT_EQ(model.selectedSizeText(), QStringLiteral("3 KB"));
+
+    model.selectRow(2, kCtrl);
+    EXPECT_EQ(model.selectedSizeText(), QString());
+}
+
+TEST(FileListModelTest, RefreshChangingASelectedFileSizeNotifiesTheSizeText)
+{
+    FileListModel model;
+    model.setEntries({FileEntry{"a", 1, 1024, false, 0, false}});
+    model.selectRow(0, 0);
+
+    int notified = 0;
+    QObject::connect(&model, &FileListModel::selectedSizeTextChanged, [&notified]() {
+        ++notified;
+    });
+    model.setEntries({FileEntry{"a", 1, 2048, false, 0, false}});
+
+    EXPECT_GE(notified, 1);
+    EXPECT_EQ(model.selectedSizeText(), QStringLiteral("2 KB"));
+}

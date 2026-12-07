@@ -66,16 +66,22 @@ ToolBar {
 
             readonly property var listModel: root.currentPane?.navController?.fileListModel ?? null
             readonly property int selectedCount: countLabel.listModel?.selectedHandles.length ?? 0
+            // Empty while a folder is in the selection, as in Explorer.
+            readonly property string selectedSize: countLabel.listModel?.selectedSizeText ?? ""
 
             Layout.alignment: Qt.AlignVCenter
             color: Theme.color.textSecondary
             font.pixelSize: Theme.font.caption
-            text: !countLabel.listModel ? "" : countLabel.selectedCount > 0 ? qsTr(
-                                                                                  "%1 items  |  %2 selected").arg(
-                                                                                  countLabel.listModel.count).arg(
-                                                                                  countLabel.selectedCount) :
-                                                                              qsTr("%1 items").arg(
-                                                                                  countLabel.listModel.count)
+            text: {
+                if (!countLabel.listModel)
+                    return "";
+                let line = qsTr("%1 items").arg(countLabel.listModel.count);
+                if (countLabel.selectedCount > 0)
+                    line += qsTr("  |  %1 selected").arg(countLabel.selectedCount);
+                if (countLabel.selectedSize !== "")
+                    line += "  |  " + countLabel.selectedSize;
+                return line;
+            }
         }
 
         // Pushes the view-mode buttons to the right edge. All that is left
