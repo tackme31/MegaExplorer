@@ -360,6 +360,21 @@ MegaSdkClient::MegaSdkClient(std::string basePath, std::string userAgent)
         });
     mApi->addGlobalListener(mNodeListener.get());
 
+    // The local HTTP server caches every streamed byte under basePath/file-service, and the
+    // SDK's default has no size cap, so it never reclaims (one account reached 19 GB).
+    // A reclaim waits on the file's own request queue, so a file being played is safe.
+    {
+        std::unique_ptr<mega::MegaFileServiceReclaimOptions> reclaim(
+            mega::MegaFileServiceReclaimOptions::create());
+        constexpr std::int64_t kGiB = 1024LL * 1024 * 1024;
+        reclaim->setReclaimThreshold(2 * kGiB);
+        reclaim->setReclaimTarget(static_cast<std::uint64_t>(3 * kGiB / 2));
+        reclaim->setAgeThreshold(10);  // minutes; the SDK's 3-day default outlives the cap
+        reclaim->setDelay(60);         // seconds after login
+        reclaim->setPeriod(30 * 60);
+        mApi->fileServiceSetReclaimOptions(reclaim.get());
+    }
+
     auto* retryWaitPoll = new QTimer(mCallbackTarget.get());
     QObject::connect(retryWaitPoll, &QTimer::timeout, mCallbackTarget.get(), [this] { logRetryWait(); });
     retryWaitPoll->start(1000);
