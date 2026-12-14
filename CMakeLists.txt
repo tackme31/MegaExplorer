@@ -308,6 +308,7 @@ qt_add_qml_module(MegaExplorerQml
         qml/components/MeasuredMenu.qml
         qml/components/MissingPinDialog.qml
         qml/components/NameConflictDialog.qml
+        qml/components/NameToolTip.qml
         qml/components/NewFolderDialog.qml
         qml/components/NodeDropArea.qml
         qml/components/PluginConfirmDialog.qml

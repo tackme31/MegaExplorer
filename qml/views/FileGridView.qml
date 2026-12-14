@@ -390,19 +390,13 @@ GridView {
                     elide: Text.ElideRight
                     text: gridDelegateItem.name
 
-                    // Own ToolTip per hover rather than the attached one; see
-                    // FileTableView.qml's name cell for why.
                     Loader {
-                        anchors.fill: parent
+                        id: nameTipLoader
                         active: gridDelegateItem.hovered && !bandSelector.active
                                 && !root.dragProxy.active
-                        sourceComponent: Item {
-                            ToolTip {
-                                id: nameTip
-                                text: gridDelegateItem.name
-                                delay: 1000
-                                Component.onCompleted: nameTip.open()
-                            }
+                        sourceComponent: NameToolTip {
+                            target: nameTipLoader.parent
+                            text: gridDelegateItem.name
                         }
                     }
                 }

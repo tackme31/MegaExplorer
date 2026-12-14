@@ -676,20 +676,16 @@ ColumnLayout {
                     horizontalAlignment: cell.column === 2 ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideMiddle
 
-                    // A ToolTip of its own per hover, not the attached one: that is a
+                    // A tip of its own per hover, not the attached ToolTip: that is a
                     // single shared instance, so moving to the next row kept it open
                     // without the delay starting again.
                     Loader {
-                        anchors.fill: parent
+                        id: nameTipLoader
                         active: cell.column === 0 && nameCellHover.hovered && !bandSelector.active
                                 && !root.dragProxy.active
-                        sourceComponent: Item {
-                            ToolTip {
-                                id: nameTip
-                                text: cell.name
-                                delay: 1000
-                                Component.onCompleted: nameTip.open()
-                            }
+                        sourceComponent: NameToolTip {
+                            target: nameTipLoader.parent
+                            text: cell.name
                         }
                     }
                     text: {
