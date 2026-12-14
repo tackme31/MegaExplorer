@@ -37,6 +37,13 @@ Both are needed for `HAVE_LIBUV`, which is what makes `megaapi.h` declare the lo
 `sdk-tests` is `third_party/sdk/vcpkg.json`'s own feature name for pulling in `gtest` — it only
 affects what vcpkg installs, unrelated to the SDK's own `ENABLE_SDKLIB_TESTS` option (still off).
 
+`VCPKG_FORCE_DOWNLOADED_BINARIES=1` (the preset's `environment`) makes vcpkg use its own pinned
+tools instead of whatever is on `PATH`. Every package's ABI hash includes the PowerShell version
+that built it, so with the system `pwsh` each PowerShell 7 auto-update missed the whole binary
+cache and the next configure rebuilt all ~35 dependencies — about an hour, roughly monthly
+(confirmed 2026-12-14: cached zlib builds differed only in `powershell 7.6.6 / 7.6.9 / 7.6.11`).
+Pinned, the hash only moves when the `third_party/vcpkg` submodule does.
+
 ## Debug vs Release
 
 There is one configure preset, not two. The Visual Studio generator is multi-config, so

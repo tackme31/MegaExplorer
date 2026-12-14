@@ -11,6 +11,9 @@
         "strategy": "set"
       },
       "binaryDir": "${sourceDir}/build/${presetName}",
+      "environment": {
+        "VCPKG_FORCE_DOWNLOADED_BINARIES": "1"
+      },
       "cacheVariables": {
         "CMAKE_PREFIX_PATH": "C:/Qt/6.11.1/msvc2022_64",
         "VCPKG_ROOT": "${sourceDir}/third_party/vcpkg",
